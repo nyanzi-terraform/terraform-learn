@@ -9,6 +9,7 @@ variable env_prefix {}
 variable my_ip {}
 variable instance_type {}
 variable public_key_location {}
+variable private_key_location {}
 
 resource "aws_vpc" "myapp-vpc" {
     cidr_block = var.vpc_cidr_block
@@ -155,10 +156,28 @@ resource "aws_instance" "myapp-server" {
 
     #the below commands run as soon as the server is initialized
     user_data = file("entry-script.sh")
+
+   
+    # user_data_replace_on_change = true  
+
+    connection {
+        type ="ssh"
+        host = self.public_ip
+        privateKey = file(var.private_key_location)
+    }
     
-    #ensures instance is destroyed once there are changes in user_data field 
-    # the commands run on a clean slate. This upholds consistency
-    user_data_replace_on_change = true  
+    provisioner "file" {
+        source = "entry-script.sh"
+        destination = "/home/ec2-user/entry-scrptt-on-ec2.sh"
+    }
+    #script attribute copies the script to the remote server and also executes it in one command
+    provisioner "remote-exec"{
+       script = "entry-script.sh"
+    }
+
+    provisioner "local-exec" {
+        command = "echo ${self.public_ip} > output.txt"
+    }
     tags = {
         Name: "${var.env_prefix}-server"
     }

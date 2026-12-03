@@ -152,6 +152,13 @@ resource "aws_instance" "myapp-server" {
     # this allows us access from the browser as well as ssh into it
     associate_public_ip_address = true 
     key_name = aws_key_pair.ssh-key.key_name
+
+    #the below commands run as soon as the server is initialized
+    user_data = file("entry-script.sh")
+    
+    #ensures instance is destroyed once there are changes in user_data field 
+    # the commands run on a clean slate. This upholds consistency
+    user_data_replace_on_change = true  
     tags = {
         Name: "${var.env_prefix}-server"
     }
